@@ -1,0 +1,197 @@
+% Conference paper template
+\documentclass[conference]{IEEEtran}
+
+% Essential packages
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{subcaption}
+
+% Fix abstract formatting - remove bold, match body text spacing
+\renewenvironment{abstract}%
+{\small\noindent\textbf{Abstract---}}%
+{\endquotation}
+\renewenvironment{IEEEkeywords}%
+{\small\noindent}%
+{\endquotation}
+
+% Use Arabic numerals for sections (default, but explicit)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+
+% Left-align section headings
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-3.5ex plus -1ex minus -.2ex}%
+  {2.3ex plus .2ex}%
+  {\normalfont\Large\bfseries}}
+\makeatother
+
+% Alternative if above doesn't work - completely custom abstract
+% \renewenvironment{abstract}%
+% {\normalsize\begin{center}\textbf{Abstract}\end{center}\par\vspace{0.5em}}%
+% {\par\vspace{1em}}
+
+% Title and authors
+\title{From Gigapixels to Bacteria: An Active Learning System for \textit{Helicobacter pylori} Detection in Whole Slide Images}
+
+\author{
+\IEEEauthorblockN{Harsha Sathish, Rohan Sanjay Patil, Vidya Padmanabha}
+\IEEEauthorblockA{Technical University of Applied Sciences Würzburg-Schweinfurt (THWS)\\
+Supervisor: Prof. Dr. Magda Gregorová}
+}
+
+\begin{document}
+
+\maketitle
+\begin{abstract}
+	\textit{Helicobacter pylori} are spiral-shaped bacterium classified as a Class I carcinogen causing chronic gastritis and gastric malignancies in veterinary specimens. The detection requires identifying 2--5 $\mu$m bacteria within gigapixel whole slide images (WSIs). Manual examination is time consuming and prone to observer fatigue, while the existing AI models fail to address a fundamental data challenge: initial annotations only capture a small fraction of bacteria present in positive WSIs, leaving the majority of bacteria unmarked and vast tissue regions unverified as \textit{true negative}.
+
+We present an automated detection system using \textbf{active learning} to systematically refine training data. Through three iterations of training, expert verification, and data refinement, we grew the dataset from \textbf{1,153} sparse annotations to \textbf{2,412} verified positives and \textbf{603} negatives, discovering \textbf{3,135} previously missed bacteria. This data-centric approach improved precision from \textbf{28.3\%} in initial deployment to \textbf{80\%} in the final model while successfully discriminating bacteria from clinical artifacts.
+
+Using \textbf{YOLOv8} for rapid active learning, we iteratively refined the dataset. The final \textbf{Faster R-CNN} model, trained on this dataset, achieved \textbf{tbd} 
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+Keywords - Helicobacter pylori, active learning, whole slide imaging, computer-aided diagnosis, medical image analysis
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+
+
+
+\section{Methodology}
+
+Our methodology focuses on what we term the "lifecycle of a data point": the complete path from raw WSI acquisition to automated bacteria detection, expert verification, and critical reintegration into the training set. This section details each component of our system.
+
+\subsection{Preprocessing: The Hotspot Filter}
+
+Processing entire gigapixel WSIs is computationally prohibitive and wasteful, as large regions contain irrelevant background tissue. We implement a headless workflow using QuPath to identify and extract regions of interest. The following figure (Fig 1) demonstrates how QuPath succesfully identifies the relevent regions (Hotspots) by Red and other irrelevant regions (Stroma and Background) are marked Green and white accordingly.
+
+
+The tissue analysis pipeline segments gastric glands and gastric mucosa regions lining the glands, the primary sites of \textit{H. pylori} colonization. This automated segmentation identifies "hotspot" regions. By extracting only these biologically relevant patches, we filter out over 60\% of irrelevant background before processing, significantly reducing computational requirements while maintaining diagnostic sensitivity.
+
+Patches are extracted at 40× magnification with 512 × 512 pixel dimensions, selected to provide sufficient context for bacteria identification while remaining computationally tractable for object detection networks.
+
+
+\subsection{The Active Learning Loop}
+
+
+
+\section{Experimental Evolution}
+
+Our system evolved through three distinct iterations, each addressing specific failure modes discovered through deployment. This section presents a chronological narrative of the development process, emphasizing the data-centric engineering approach that ultimately proved successful.
+
+\subsection{Iteration 0: The Initial Deployment}
+
+\subsubsection{Starting Point}
+
+We began with 1,153 manually annotated positive patches from the original dataset. These annotations, while expert-verified, were inherently incomplete—exhaustive labeling of gigapixel images is impractical. We trained a baseline YOLOv8 model using standard hyperparameters and deployed it on 20 test slides (approximately 120,000 patches).
+
+\subsubsection{The "Ink Incident"}
+
+The model generated over 3,500 candidate detections. Visual inspection revealed a catastrophic failure mode: the system was not only detecting bacteria but rather thinking pen ink marks made during slide preparation were also Bacteria.
+
+
+\textbf{Root Cause Analysis}: Histopathology slides are often annotated with permanent markers for region identification. To the untrained model, the dark, irregular shapes of ink deposits exhibited visual similarity to spiral-shaped \textit{H. pylori} bacteria. The model had learned spurious correlations rather than true biological features.
+
+\subsubsection{Expert Verification Results}
+
+Detailed review of the 3,500 candidates revealed:
+\begin{itemize}
+    \item \textbf{997 True Positives}: Correctly identified bacteria
+    \item \textbf{2,372 False Positives}: Primarily tissue regions, ink artifacts, with additional contributions from dust, air bubbles, and staining irregularities
+\end{itemize}
+
+This corresponded to a precision of just 28.3\%, not ideal for clinical deployment.
+
+Rather than discarding the false positives, we recognized their value as \textbf{hard negative examples}. These 2,372 artifacts represented precisely the cases where the model was most confused. We added them to the training set with explicit "negative" labels, teaching the model: \textit{this specific morphology is not bacteria}.
+
+\subsection{Iteration 1: Path to a Conservative Model}
+
+\subsubsection{Retraining Strategy}
+
+We retrained while focusing on precision using:
+\begin{itemize}
+    \item 1,153 original positive annotations
+    \item 997 newly verified positives from Iteration 0
+    \item 2,372 hard negatives (tissue and ink artifacts)
+\end{itemize}
+
+\subsubsection{Results and New Problem}
+
+The retrained model successfully learned to ignore ink artifacts. Deploying on a new test batch produced dramatically different behavior:
+\begin{itemize}
+    \item \textbf{Total Candidates}: Approximately 441 (vs. 3,000+ in Iteration 0)
+    \item \textbf{Precision}: Substantially improved
+    \item \textbf{Recall}: Substantially decreased
+\end{itemize}
+
+However, the drastic reduction in candidate count raised concerns. The model had become overly conservative, potentially missing true bacteria to avoid false positives.
+
+\subsubsection{The Silver lining}
+
+Manual inspection by the expert revealed that the model had improved the detections drastically, 70+\% of detections above 15\%(0.15) confidence were correct and all the detections above 30\%(0.3) confidence were accurate, even managing to figure out the faded bacteria.
+
+
+\subsection{Iteration 2: Achieving Robustness}
+
+\subsubsection{Data Recovery and Enhancement}
+
+We implemented a new approach to improve the recall to not miss any Bacteria in the slide.
+
+The complete training dataset now comprised:
+\begin{itemize}
+    \item 1,153 original annotations
+    \item 997 verified positives (Iteration 0)
+    \item 262 verified positives (Iteration 1)
+    \item 2,551 hard negatives
+\end{itemize}
+
+Total: 2,412 positive samples and 2,551 negative samples.
+
+\subsubsection{Training Configuration}
+
+We trained for 150 epochs with early stopping.But since the model was very conservative with detections we changed the positive to negative patch ratio to 4:1 so that model learns to predict more often. To obtain the desired ratio we decided to sample randomly from the pool of negatives.
+
+\subsubsection{The late realization}
+
+The model theoretically achieved higher recall and more detections, but most of the detections turned out to be false positives:
+\begin{itemize}
+    \item \textbf{Precision}: 15.0\%
+    \item \textbf{True positives}: 197(vs. 1354 detections)
+\end{itemize}
+
+Most importantly, it still works because even this iteration teaches the model what a bacteria should not look like, in the end we increased our dataset with every iteration of active learning, from 1153 positive patches and no sure negatives patches to 2609 positive patches and 3708 definite negative patches.
+
+
+\subsection{Iteration 3: Final Model}
+After all the previous iterations of active learning we used the complete dataset to train the final model with similar Key hyperparameters as used during active learning:
+\begin{itemize}
+    \item Batch size: 16
+    \item Image size: 512 × 512
+    \item Learning rate: 0.001 (initial), 0.01 (minimum) with cosine annealing
+    \item Augmentation: Heavy geometric transforms (rotation ±180°, horizontal/vertical flips, HSV variation)
+\end{itemize}
+
+Further after Training, we tested the model on a completely new slide which was not part of any training or active learning to generate 407 new precise detections and got the verifications from the expert.
+
+\section{Results Analysis}
+
+
+
+\section{Limitations and Future Work}
+
+
+
+\section{Conclusion}
+
+
+\end{document}
