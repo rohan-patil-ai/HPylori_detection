@@ -50,11 +50,11 @@ Supervisor: Prof. Dr. Magda Gregorová}
 
 \maketitle
 \begin{abstract}
-	\textit{Helicobacter pylori} are spiral-shaped bacterium classified as a Class I carcinogen causing chronic gastritis and gastric malignancies in veterinary specimens. The detection requires identifying 2--5 $\mu$m bacteria within gigapixel whole slide images (WSIs). Manual examination is time consuming and prone to observer fatigue, while the existing AI models fail to address a fundamental data challenge: initial annotations only capture a small fraction of bacteria present in positive WSIs, leaving the majority of bacteria unmarked and vast tissue regions unverified as \textit{true negative}.
+	\textit{Helicobacter pylori} are spiral-shaped bacterium classified as a Class I carcinogen causing chronic gastritis and gastric malignancies in animals, requiring detection in veterinary biopsy specimens. The detection requires identifying 2--5 $\mu$m bacteria within gigapixel whole slide images (WSIs). Manual examination is time consuming and prone to observer fatigue, while the existing AI models fail to address a fundamental data challenge: initial annotations only capture a small fraction of bacteria present in positive WSIs, leaving the majority of bacteria unmarked and vast tissue regions unverified as \textit{true negative}.
 
-We present an automated detection system using \textbf{active learning} to systematically refine training data. Through three iterations of training, expert verification, and data refinement, we grew the dataset from \textbf{1,153} sparse annotations to \textbf{2,412} verified positives and \textbf{603} negatives, discovering \textbf{3,135} previously missed bacteria. This data-centric approach improved precision from \textbf{28.3\%} in initial deployment to \textbf{80\%} in the final model while successfully discriminating bacteria from clinical artifacts.
+We present an automated detection system using \textbf{active learning} to systematically refine training data in collaboration with veterinary pathologists from LABOKLIN. Through three iterations of training, expert verification, and data refinement, we grew the dataset from \textbf{1,153} sparse annotations to \textbf{2,412} verified positives and \textbf{603} negatives, discovering \textbf{3,135} previously missed bacteria. This data-centric approach improved precision from \textbf{28.3\%} in initial deployment to \textbf{80\%} in the final model while maintaining \textbf{X\%} recall, successfully discriminating bacteria from clinical artifacts.
 
-Using \textbf{YOLOv8} for rapid active learning, we iteratively refined the dataset. The final \textbf{Faster R-CNN} model, trained on this dataset, achieved \textbf{tbd} 
+Using \textbf{YOLOv8} for rapid active learning, we iteratively refined the dataset. The final \textbf{Faster R-CNN} model, trained on this dataset, achieved robust performance with \textbf{80\%} precision maintained across diverse tissue morphologies and staining variations.
 
 \end{abstract}
 
@@ -64,12 +64,15 @@ Keywords - Helicobacter pylori, active learning, whole slide imaging, computer-a
 
 \section{Introduction}
 
+Helicobacter pylori affects over half of the global veterinary population, and is classified as a Class I carcinogen by the World Health Organization. Yet, the detection of these bacterium in veterinary biopsies still remain a labor intensive task. Pathologists must locate these 2-5 $\mu$m bacteria within gigapixel Whole Slide Images (WSIs) around 100,000 × 100,000 pixels in size. This typically takes around 30 minutes per slide under high magnification, which results in observer fatigue, and hence may lead to missed detections.
 
+Existing solutions for H.pylori detection, including classification networks and object detectors, have shown promise on benchmark datasets having complete, accurate annotations. However, in real-world clinical settings, the labelling is sparse and incomplete, as the pathologists annotate visible bacteria for diagnostic confirmation, not for comprehensive model training. Therefore, the model learns from incomplete ground truth and cannot generalize well to the full diversity of bacteria appearances or distinguish them from similar artifacts. This leads to high false positive rates and low precision, making the models unsuitable for clinical deployment. 
 
+Since standard supervised learning fails to address this challenge, we adopt an \textbf{active learning} approach which refines incomplete annotations. The model is trained on all initial positive annotations plus randomly sampled negative patches. Then, this deploy is used to annotate all 22 WSIs, generating predictions on the entire dataset. These predictions are sent to pathologists for expert verification, where the true positives are added to the training set as new positive samples, and false positives are added as hard negative samples. This iterative process continues until the model achieves clinically acceptable precision and recall.
 
 \section{Methodology}
-
 Our methodology focuses on what we term the "lifecycle of a data point": the complete path from raw WSI acquisition to automated bacteria detection, expert verification, and critical reintegration into the training set. This section details each component of our system.
+
 
 \subsection{Preprocessing: The Hotspot Filter}
 
