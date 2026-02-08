@@ -54,7 +54,7 @@ Supervisor: Prof. Dr. Magda Gregorová}
 
 We present an automated detection system using \textbf{active learning} to systematically refine training data in collaboration with veterinary pathologists from LABOKLIN. Through three iterations of training, expert verification, and data refinement, we grew the dataset from \textbf{1,153} sparse annotations to \textbf{2,412} verified positives and \textbf{603} negatives, discovering \textbf{3,135} previously missed bacteria. This data-centric approach improved precision from \textbf{28.3\%} in initial deployment to \textbf{80\%} in the final model while maintaining \textbf{X\%} recall, successfully discriminating bacteria from clinical artifacts.
 
-Using \textbf{YOLOv8} for rapid active learning, we iteratively refined the dataset. The final \textbf{Faster R-CNN} model, trained on this dataset, achieved robust performance with \textbf{80\%} precision maintained across diverse tissue morphologies and staining variations.
+Using \textbf{YOLOv8} for rapid inference during active learning cycles, we iteratively refined the dataset. The final \textbf{Faster R-CNN} model, trained on this enriched dataset, achieved robust performance with \textbf{80\%} precision demonstrating clinical viability for assisting pathologists in \textit{H. pylori} detection.
 
 \end{abstract}
 
@@ -64,12 +64,25 @@ Keywords - Helicobacter pylori, active learning, whole slide imaging, computer-a
 
 \section{Introduction}
 
-Helicobacter pylori affects over half of the global veterinary population, and is classified as a Class I carcinogen by the World Health Organization. Yet, the detection of these bacterium in veterinary biopsies still remain a labor intensive task. Pathologists must locate these 2-5 $\mu$m bacteria within gigapixel Whole Slide Images (WSIs) around 100,000 × 100,000 pixels in size. This typically takes around 30 minutes per slide under high magnification, which results in observer fatigue, and hence may lead to missed detections.
+Helicobacter species are spiral-shaped bacteria that colonize the gastric 
+mucosa of both humans and animals. While the pathogenicity of H. pylori in 
+humans is well-established, Helicobacter infections present unique diagnostic 
+challenges in companion animals [1]. In dogs, cats, and ferrets, these 
+bacteria are associated with chronic gastritis, vomiting, and inappetence [1]. 
+However, Helicobacter infections do not always cause clinical symptoms, with 
+high prevalence observed in both healthy and diseased animals [1]. This 
+diagnostic ambiguity requires pathologists to accurately detect and quantify 
+bacteria to distinguish incidental colonization from clinically significant 
+infection.
 
-Existing solutions for H.pylori detection, including classification networks and object detectors, have shown promise on benchmark datasets having complete, accurate annotations. However, in real-world clinical settings, the labelling is sparse and incomplete, as the pathologists annotate visible bacteria for diagnostic confirmation, not for comprehensive model training. Therefore, the model learns from incomplete ground truth and cannot generalize well to the full diversity of bacteria appearances or distinguish them from similar artifacts. This leads to high false positive rates and low precision, making the models unsuitable for clinical deployment. 
 
-Since standard supervised learning fails to address this challenge, we adopt an \textbf{active learning} approach which refines incomplete annotations. The model is trained on all initial positive annotations plus randomly sampled negative patches. Then, this deploy is used to annotate all 22 WSIs, generating predictions on the entire dataset. These predictions are sent to pathologists for expert verification, where the true positives are added to the training set as new positive samples, and false positives are added as hard negative samples. This iterative process continues until the model achieves clinically acceptable precision and recall.
+Manual detection of Helicobacter in veterinary biopsies is labor-intensive and prone to error. Pathologists must locate these 2-5 $\mu$m bacteria within gigapixel Whole Slide Images (WSIs) around 100,000 × 100,000 pixels in size. This typically takes around 30 minutes per slide under high magnification, which results in observer fatigue, and hence may lead to missed detections.
 
+Automated detection systems for H.pylori using Classification and Object Detection strategies show high promise on research datasets having full annotations of WSIs. However, in the current scenario, there is a fundamental data challenge. Pathologists only annotate visible bacteria for diagnostic confirmation, not for model training. A single WSI may contain thousands of bacteria distributed around gastric glands and mucosal surfaces, but only a small fraction are annotated.
+
+Therefore, the model learns from sparse positive labels and treats vast unannotated regions as implicit negatives, although many of these regions contain unannotated bacteria. Standard training fails to address these challenges, leading to high false positive rates and low precision. Another critical issue is the presence of artifacts such as pen ink marks from slide preparation, tissue folds and cellular debris that exhibit similarity to bacteria, further confusing the model.
+
+The problem is addressed through active learning in collaboration with LABOKLIN, a European veterinary diagnostics laboratory. Working with 22 gastric biopsy WSIs initially annotated with 1153 bacteria, we iteratively train, deploy across 120,000 patches, obtain expert verification of detections as true positives or false positives(hard negatives), and reintegrate this feedback into the training set. This iterative process continues until the model achieves clinically acceptable precision and recall.
 \section{Methodology}
 Our methodology focuses on what we term the "lifecycle of a data point": the complete path from raw WSI acquisition to automated bacteria detection, expert verification, and critical reintegration into the training set. This section details each component of our system.
 
@@ -89,6 +102,8 @@ Patches are extracted at 40× magnification with 512 × 512 pixel dimensions, se
 
 
 \section{Experimental Evolution}
+
+
 
 Our system evolved through three distinct iterations, each addressing specific failure modes discovered through deployment. This section presents a chronological narrative of the development process, emphasizing the data-centric engineering approach that ultimately proved successful.
 
