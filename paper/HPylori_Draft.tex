@@ -78,11 +78,10 @@ infection.
 
 Manual detection of Helicobacter in veterinary biopsies is labor-intensive and prone to error. Pathologists must locate these 2-5 $\mu$m bacteria within gigapixel Whole Slide Images (WSIs) around 100,000 × 100,000 pixels in size. This typically takes around 30 minutes per slide under high magnification, which results in observer fatigue, and hence may lead to missed detections.
 
-Automated detection systems for H.pylori using Classification and Object Detection strategies show high promise on research datasets having full annotations of WSIs. However, in the current scenario, there is a fundamental data challenge. Pathologists only annotate visible bacteria for diagnostic confirmation, not for model training. A single WSI may contain thousands of bacteria distributed around gastric glands and mucosal surfaces, but only a small fraction are annotated.
+Existing detection systems for H.pylori using Classification and Object Detection strategies show high promise on research datasets with full annotations. However, a fundamental data challenge exists in real-world clinical settings: pathologists only annotate visible bacteria for diagnostic confirmation, leaving the majority of bacteria unmarked and vast tissue regions unverified as true negatives. Standard training interprets these unannotated regions as implicit negatives, leading to high false positive rates and low precision. This is further compounded by artifacts such as pen ink marks from slide preparation, tissue folds, and cellular debris that exhibit similarity to bacteria, further confusing the model.
 
-Therefore, the model learns from sparse positive labels and treats vast unannotated regions as implicit negatives, although many of these regions contain unannotated bacteria. Standard training fails to address these challenges, leading to high false positive rates and low precision. Another critical issue is the presence of artifacts such as pen ink marks from slide preparation, tissue folds and cellular debris that exhibit similarity to bacteria, further confusing the model.
+The problem is addressed in collaboration with LABOKLIN, a European veterinary diagnostics laboratory. 22 gastic biopsy WSIs are patched and trained iteratively using an active learning loop with expert verification. This process systematically refines the dataset by confirming true positives and identifying hard negatives, progressively improving model performance while minimizing annotation burden
 
-The problem is addressed through active learning in collaboration with LABOKLIN, a European veterinary diagnostics laboratory. Working with 22 gastric biopsy WSIs initially annotated with 1153 bacteria, we iteratively train, deploy across 120,000 patches, obtain expert verification of detections as true positives or false positives(hard negatives), and
 \section{Methodology}
 Our methodology focuses on what we term the "lifecycle of a data point": the complete path from raw WSI acquisition to automated bacteria detection, expert verification, and critical reintegration into the training set. This section details each component of our system.
 
@@ -106,7 +105,6 @@ Active learning enables iterative improvement of the model by incorporating expe
     \item \textbf{Expert Verification}: A veterinary pathologist from LABOKLIN reviews the model predictions and classified into true positives(verified bacteria) and false positives(hard negatives). The true positives are added to the training set as new samples, whereas the false positives are also added to the training set as hard negatives.
     \item \textbf{Dataset Enrichment}: A new enriched dataset is created by combining the original annotations, newly verified true positives and hard negatives. To maintain dataset quality, provisional negatives from earlier iterations which overlap with newly discovered bacteria are removed.
     
-A new YOLOv8 model is trained using this data and the cycle continues until the model achieves clinically acceptable precision and recall.
 \end{enumerate}
 \subsection{The Models}
 
