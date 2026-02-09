@@ -82,7 +82,7 @@ Automated detection systems for H.pylori using Classification and Object Detecti
 
 Therefore, the model learns from sparse positive labels and treats vast unannotated regions as implicit negatives, although many of these regions contain unannotated bacteria. Standard training fails to address these challenges, leading to high false positive rates and low precision. Another critical issue is the presence of artifacts such as pen ink marks from slide preparation, tissue folds and cellular debris that exhibit similarity to bacteria, further confusing the model.
 
-The problem is addressed through active learning in collaboration with LABOKLIN, a European veterinary diagnostics laboratory. Working with 22 gastric biopsy WSIs initially annotated with 1153 bacteria, we iteratively train, deploy across 120,000 patches, obtain expert verification of detections as true positives or false positives(hard negatives), and reintegrate this feedback into the training set. This iterative process continues until the model achieves clinically acceptable precision and recall.
+The problem is addressed through active learning in collaboration with LABOKLIN, a European veterinary diagnostics laboratory. Working with 22 gastric biopsy WSIs initially annotated with 1153 bacteria, we iteratively train, deploy across 120,000 patches, obtain expert verification of detections as true positives or false positives(hard negatives), and
 \section{Methodology}
 Our methodology focuses on what we term the "lifecycle of a data point": the complete path from raw WSI acquisition to automated bacteria detection, expert verification, and critical reintegration into the training set. This section details each component of our system.
 
@@ -99,7 +99,31 @@ Patches are extracted at 40× magnification with 512 × 512 pixel dimensions, se
 
 \subsection{The Active Learning Loop}
 
+Active learning enables iterative improvement of the model by incorporating expert feedback on model predictions. These feedbacks are then integrated into the training set to retrain an improved model. The loop consists of the following steps:
+\begin{enumerate}
+    \item \textbf{Initial Training}: Train YOLOv8 using all annotated bacteria plus randomly sampled tissue as provisional negative samples. [Initially 1153 positive samples and no sure negative samples]
+    \item \textbf{Deployment}: The trained model is used to annotate all 22 WSIs(cut into patches), generating predictions on approximately x percentage patches.
+    \item \textbf{Expert Verification}: A veterinary pathologist from LABOKLIN reviews the model predictions and classified into true positives(verified bacteria) and false positives(hard negatives). The true positives are added to the training set as new samples, whereas the false positives are also added to the training set as hard negatives.
+    \item \textbf{Dataset Enrichment}: A new enriched dataset is created by combining the original annotations, newly verified true positives and hard negatives. To maintain dataset quality, provisional negatives from earlier iterations which overlap with newly discovered bacteria are removed.
+    
+A new YOLOv8 model is trained using this data and the cycle continues until the model achieves clinically acceptable precision and recall.
+\end{enumerate}
+\subsection{The Models}
 
+The system utilizes two distinct object detection architectures for H.pylori detection. YoloV8 for rapid active learning iterations, and Faster R-CNN for the final model trained on the enriched dataset. 
+
+\subsubsection{YOLOv8 for Active Learning Cycles}
+
+The YOLOv8 architecture, specifically the small variant is chosen for the active learning cycles due to its rapid inference capability in processing large number of patcher per iteration within a reasonable time frame. YOLOv8 is a single stage detector which directly predicts bounding boxes and class probabiilies in a single forward pass achieving real-time performance while maintaining competitive accuracy.
+
+We initialized YOLOv8s with weights pre-trained on the COCO dataset, leveraging transfer learning from natural imagesEach iteration trained for 50-100 epochs( batch size 16, AdamW, LR 0.001 - 0.0001) on NVIDIA RTX 3090. Aggressive augmentations were applied, including rotation (±180°) and flips for orientation invariance; 
+HSV jitter (H±0.015, S±0.7, V±0.4) for staining variations; scaling (0.5-1.5×) for depth variations. Inference used confidence threshold 0.15 (maximizing recall) with NMS IoU 0.45
+\subsubsection{Faster R-CNN for Final Model}
+
+For final deployment, we trained a Faster R-CNN model using data from final iteration of active learning. Being a two-stage detector, Faster R-CNN prioritizes precision over inference speed. Faster R-CNN uses a Region Proposal Network(RPN) to generate candidate regions, and is followed by a classification head which refines proposals and discriminates bacteria from similar artifacts.
+
+The architecture uses a ResNet-50 backbone with FPN(Feature Pyramid Network), pre-trained on ImageNet, enabling mult-scale feature extraction. Anchor sizes [8, 16, 32] pixels were tuned to match 
+the 2–5 µm bacteria at 40× magnification. The same augmentations and hardware were used as in YOLOv8 training, but with a focus on precision (confidence threshold 0.3) to ensure clinical viability.
 
 \section{Experimental Evolution}
 
