@@ -1,237 +1,390 @@
-% Conference paper template
-\documentclass[conference]{IEEEtran}
+%% This is the H. pylori Detection Paper for THWS MAI Project Module
+%% Based on thws-mai-pm-template.tex
+%% Authors: Harsha Sathish, Rohan Sanjay Patil, Vidya Padmanabha
+%% Date: February 2026
 
-% Essential packages
+%% The first command in your LaTeX source must be the \documentclass command.
+%% We use the review anonymous format for submissions - do not change this!
+\documentclass[sigconf, review, nonacm, anonymous]{acmart}
+
+%% Fix for the \Bbbk conflict between acmart and amssymb
+\let\Bbbk\relax 
+
+%% Additional LaTeX packages
+\usepackage{verbatim}
+\usepackage[linesnumbered, boxed, resetcount]{algorithm2e}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{booktabs}
-\usepackage{cite}
-\usepackage{url}
-\usepackage{xcolor}
-\usepackage{algorithm}
-\usepackage{algorithmic}
 \usepackage{subcaption}
+\usepackage{amssymb} % Now this won't crash!
 
-% Fix abstract formatting - remove bold, match body text spacing
-\renewenvironment{abstract}%
-{\small\noindent\textbf{Abstract---}}%
-{\endquotation}
-\renewenvironment{IEEEkeywords}%
-{\small\noindent}%
-{\endquotation}
+%% print page numbers
+\settopmatter{printfolios=true} 
 
-% Use Arabic numerals for sections (default, but explicit)
-\renewcommand{\thesection}{\arabic{section}}
-\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
-
-% Left-align section headings
-\makeatletter
-\renewcommand{\section}{\@startsection{section}{1}{\z@}%
-  {-3.5ex plus -1ex minus -.2ex}%
-  {2.3ex plus .2ex}%
-  {\normalfont\Large\bfseries}}
-\makeatother
-
-% Alternative if above doesn't work - completely custom abstract
-% \renewenvironment{abstract}%
-% {\normalsize\begin{center}\textbf{Abstract}\end{center}\par\vspace{0.5em}}%
-% {\par\vspace{1em}}
-
-% Title and authors
-\title{From Gigapixels to Bacteria: An Active Learning System for \textit{Helicobacter pylori} Detection in Whole Slide Images}
-
-\author{
-\IEEEauthorblockN{Harsha Sathish, Rohan Sanjay Patil, Vidya Padmanabha}
-\IEEEauthorblockA{Technical University of Applied Sciences Würzburg-Schweinfurt (THWS)\\
-Supervisor: Prof. Dr. Magda Gregorová}
-}
-
+%% end of the preamble, start of the body of the document source.
 \begin{document}
 
-\maketitle
+%% The "title" command has an optional parameter for a short title in page headers
+\title[H. pylori Detection via Active Learning]{From Gigapixels to Bacteria: An Active Learning System for \textit{Helicobacter pylori} Detection in Whole Slide Images}
+
+%% Authors are commented out for anonymous submission
+% \author{Harsha Sathish}
+% \affiliation{\institution{THWS, MAI}\city{Würzburg}\country{Germany}}
+
+% \author{Rohan Sanjay Patil}
+% \affiliation{\institution{THWS, MAI}\city{Würzburg}\country{Germany}}
+
+% \author{Vidya Padmanabha}
+% \affiliation{\institution{THWS, MAI}\city{Würzburg}\country{Germany}}
+
+% \renewcommand{\shortauthors}{Sathish, Patil, Padmanabha}
+
+%% The abstract is a short summary of the work
 \begin{abstract}
-	\textit{Helicobacter pylori} are spiral-shaped bacterium classified as a Class I carcinogen causing chronic gastritis and gastric malignancies in animals, requiring detection in veterinary biopsy specimens. The detection requires identifying 2--5 $\mu$m bacteria within gigapixel whole slide images (WSIs). Manual examination is time consuming and prone to observer fatigue, while the existing AI models fail to address a fundamental data challenge: initial annotations only capture a small fraction of bacteria present in positive WSIs, leaving the majority of bacteria unmarked and vast tissue regions unverified as \textit{true negative}.
+\textbf{Helicobacter pylori} is a spiral-shaped bacterium classified as a Class I carcinogen that causes chronic gastritis and gastric cancers in animals. Detecting it requires identifying 2-5 $\mu$m bacteria within gigapixel whole slide images (WSIs). Manual examination is time-consuming and prone to observer fatigue. While automated models offers a potential solution, standard approaches face a fundamental problem: pathologists annotations capture only a handful of visible bacteria present in WSIs, leaving most bacteria unmarked and vast tissue regions unverified.
 
-We present an automated detection system using \textbf{active learning} to systematically refine training data in collaboration with veterinary pathologists from LABOKLIN. Through three iterations of training, expert verification, and data refinement, we grew the dataset from \textbf{1,153} sparse annotations to \textbf{2,412} verified positives and \textbf{603} negatives, discovering \textbf{3,135} previously missed bacteria. This data-centric approach improved precision from \textbf{28.3\%} in initial deployment to \textbf{80\%} in the final model while maintaining \textbf{X\%} recall, successfully discriminating bacteria from clinical artifacts.
+To address this issue, we present an automated detection system using active learning to systematically refine the data with verification by human expert. Through three iterations of training, expert review, and data refinement, the dataset grew richer with both definite positives and  negatives. This approach improved clinical impact precision, a metric for incomplete annotations scenarios from 29.6\% in the initial model to 79.3\% in the final model, successfully distinguishing bacteria from other tissue artifacts.
 
-Using \textbf{YOLOv8} for rapid inference during active learning cycles, we iteratively refined the dataset. The final \textbf{Faster R-CNN} model, trained on this enriched dataset, achieved robust performance with \textbf{80\%} precision demonstrating clinical viability for assisting pathologists in \textit{H. pylori} detection.
-
+We used YOLOv8 for iterations during active learning, then switched to Faster R-CNN for the final robust model, creating a detection system that performs reliably on Hematoxylin and Eosin (H\&E) stained biopsy slides.
 \end{abstract}
 
-\begin{IEEEkeywords}
-Keywords - Helicobacter pylori, active learning, whole slide imaging, computer-aided diagnosis, medical image analysis
-\end{IEEEkeywords}
+%% Keywords are commented out as per template
+% \keywords{Helicobacter pylori, active learning, whole slide imaging, computer-aided diagnosis, medical image analysis}
+
+%% This command processes the title and builds the first part of the formatted document
+\maketitle
+
+%% Add link to code repository
+\vspace{-0.5em}
+\textbf{Code:} \url{https://github.com/thws-mai/PM25_Helicobacter}
 
 \section{Introduction}
+\subsection{Helicobacter pylori and diagnostics:} 
+Helicobacter species are spiral-shaped bacteria that colonize the gastric mucosa of both humans and animals. While \textit{H. pylori} diagnosis in humans is well-established, Helicobacter infections in companion animals present unique diagnostic challenges. These bacteria are associated with chronic gastritis, but it does not always lead to clinical symptoms, with high presence in both healthy and diseased animals \cite{}. This diagnostic ambiguity requires pathologists to accurately detect and quantify bacteria to distinguish casual presence from clinically significant infection. This work focuses exclusively on veterinary biopsy specimens.
 
-Helicobacter species are spiral-shaped bacteria that colonize the gastric 
-mucosa of both humans and animals. While the pathogenicity of H. pylori in 
-humans is well-established, Helicobacter infections present unique diagnostic 
-challenges in companion animals [1]. In dogs, cats, and ferrets, these 
-bacteria are associated with chronic gastritis, vomiting, and inappetence [1]. 
-However, Helicobacter infections do not always cause clinical symptoms, with 
-high prevalence observed in both healthy and diseased animals [1]. This 
-diagnostic ambiguity requires pathologists to accurately detect and quantify 
-bacteria to distinguish incidental colonization from clinically significant 
-infection.
+\subsection{The Detection Challenge:} 
+Manual detection is not straight forward. Pathologists must locate minute bacteria (2--5 $\mu$m) within gigapixel WSIs, a task taking approximately 30 minutes per slide. This results in observer fatigue and potential missed detections.
 
+\subsection{Related Work and Data Limitations:} 
+H.Pylori detection in human gastric biopsies have been very successful. Klein et al. \cite{klein2020deep} demonstrated high sensitivity using deep Convolutional Neural Networks (CNNs) on specific immunohistochemical (IHC) stains, which are easier to process than standard H\&E. Ibrahim et al. \cite{ibrahim2024classification} focused on patch-level classification.
 
-Manual detection of Helicobacter in veterinary biopsies is labor-intensive and prone to error. Pathologists must locate these 2-5 $\mu$m bacteria within gigapixel Whole Slide Images (WSIs) around 100,000 × 100,000 pixels in size. This typically takes around 30 minutes per slide under high magnification, which results in observer fatigue, and hence may lead to missed detections.
+In the veterinary domain, a prior study on this specific dataset \cite{senior2025cad} proposed a hierarchical system combining template matching and YOLO detection. While establishing feasibility, that work relied on standard precision/recall metrics which, as we demonstrate, are unreliable when ground truth annotations are sparse and incomplete. Our work builds upon this foundation but shifts the paradigm from static training to active learning.
 
-Existing detection systems for H.pylori using Classification and Object Detection strategies show high promise on research datasets with full annotations. However, a fundamental data challenge exists in real-world clinical settings: pathologists only annotate visible bacteria for diagnostic confirmation, leaving the majority of bacteria unmarked and vast tissue regions unverified as true negatives. Standard training interprets these unannotated regions as implicit negatives, leading to high false positive rates and low precision. This is further compounded by artifacts such as pen ink marks from slide preparation, tissue folds, and cellular debris that exhibit similarity to bacteria, further confusing the model.
+The problem of incomplete annotations is well-documented in medical object detection \cite{bilen2016weakly}. Standard detectors treat unlabelled regions as "true negative," punishing models for detecting valid objects. Active Learning \cite{yang2020guided} addresses this by querying an expert to verify complete predictions. We combine this with Hard Negative Mining \cite{shrivastava2016training}, a technique where the model is specifically retrained on its most difficult false positives (e.g., ink artifacts) to refine its decision boundary.
 
-The problem is addressed in collaboration with LABOKLIN, a European veterinary diagnostics laboratory. 22 gastic biopsy WSIs are patched and trained iteratively using an active learning loop with expert verification. This process systematically refines the dataset by confirming true positives and identifying hard negatives, progressively improving model performance while minimizing annotation burden
+\subsection{Our Approach:} 
+We address this challenge through an Active Learning pipeline developed in collaboration with an expert reviewer. Using 20 gastric biopsy WSIs, we iteratively train models, deploy them for prediction, and incorporate expert verification.
+\begin{itemize}
+    \item We propose an \textbf{Active Learning loop} that utilizes "Hard Negative Mining" \cite{shrivastava2016training} to distinguish bacteria from confusing artifacts like ink and tissue folds.
+    \item We introduce \textbf{Impact Precision}, a deployment-oriented metric that evaluates model utility under incomplete ground truth, where standard mAP fails.
+    \item We demonstrate that this iterative process discovers 1,456 previously unmarked bacteria, improving precision from 29.6\% to 80\%.
+\end{itemize}
 
 \section{Methodology}
-Our methodology focuses on what we term the "lifecycle of a data point": the complete path from raw WSI acquisition to automated bacteria detection, expert verification, and critical reintegration into the training set. This section details each component of our system.
 
+Our system comprises three stages: (1) preprocessing to extract diagnostically relevant regions, (2) iterative active learning with expert verification to enrich the dataset, and (3) final model training with confidence-based deployment strategies. This section describes each component.
 
-\subsection{Preprocessing: The Hotspot Filter}
+\subsection{Preprocessing: The hotspot identification}
 
-Processing entire gigapixel WSIs is computationally prohibitive and wasteful, as large regions contain irrelevant background tissue. We implement a headless workflow using QuPath to identify and extract regions of interest. The following figure (Fig 1) demonstrates how QuPath succesfully identifies the relevent regions (Hotspots) by Red and other irrelevant regions (Stroma and Background) are marked Green and white accordingly.
+Processing a gigapixel WSI(approx. 100,000 patches) at 40$\times$ magnification shows that vast majority contains non-informative background or stroma. We implemented a classifier-based hotspot extraction pipeline using QuPath~\cite{bankhead2017qupath}, an open-source bioimage analysis platform, with script-based automation for headless processing.
 
+\subsubsection{Glandular segmentation}
+Rather than simple tissue-background thresholding, we trained a Random Forest pixel classifier to segment WSIs into three classes: Glandular Epithelium, Stroma, and Background. Since \textit{H. pylori} primarily colonizes the mucus layer and gastric gland surfaces, we designate glandular regions as high-priority ``Hotspots''. Figure~\ref{fig:hotspot_mask} shows this binary differentiation: mucosal interface and glandular epithelium (red) versus inert stroma and background (green/gray). This masking forces the detector to mainly focus on morphological distinctions of bacteria within the mucosal environment.
 
-The tissue analysis pipeline segments gastric glands and gastric mucosa regions lining the glands, the primary sites of \textit{H. pylori} colonization. This automated segmentation identifies "hotspot" regions. By extracting only these biologically relevant patches, we filter out over 60\% of irrelevant background before processing, significantly reducing computational requirements while maintaining diagnostic sensitivity.
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\columnwidth]{/Users/user/Downloads/Screenshot 2026-01-30 at 11.09.29.png}
+\caption{The Hotspot Mask showing pathogenic regions (red) small percentage of WSI and un-important stroma and background (green and grey) occupying the majority.}
+\label{fig:hotspot_mask}
+\end{figure}
 
-Patches are extracted at 40× magnification with 512 × 512 pixel dimensions, selected to provide sufficient context for bacteria identification while remaining computationally tractable for object detection networks.
+\subsubsection{Patch extraction}
+We implemented sliding window extraction (512 $\times$ 512 pixels, 10\% overlap) with a 20\% minimum hotspot coverage threshold: a patch is retained only if at least 20\% of its area contains glandular tissue. This heuristic reduced the search space by approximately 60\% (from $\sim$40,000 potential patches to $\sim$11,000 per slide), significantly improving computational efficiency.
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{/Users/user/Downloads/Screenshot 2026-01-30 at 00.52.39.png}
+\caption{WSI to patch conversion pipeline}
+\label{fig:wsi_to_patch}
+\end{figure}
 
 \subsection{The Active Learning Loop}
 
 Active learning enables iterative improvement of the model by incorporating expert feedback on model predictions. These feedbacks are then integrated into the training set to retrain an improved model. The loop consists of the following steps:
 \begin{enumerate}
     \item \textbf{Initial Training}: Train YOLOv8 using all annotated bacteria plus randomly sampled tissue as provisional negative samples. [Initially 1153 positive samples and no sure negative samples]
-    \item \textbf{Deployment}: The trained model is used to annotate all 22 WSIs(cut into patches), generating predictions on approximately x percentage patches.
-    \item \textbf{Expert Verification}: A veterinary pathologist from LABOKLIN reviews the model predictions and classified into true positives(verified bacteria) and false positives(hard negatives). The true positives are added to the training set as new samples, whereas the false positives are also added to the training set as hard negatives.
-    \item \textbf{Dataset Enrichment}: A new enriched dataset is created by combining the original annotations, newly verified true positives and hard negatives. To maintain dataset quality, provisional negatives from earlier iterations which overlap with newly discovered bacteria are removed.
+    \item \textbf{Deployment}: The trained model is used to annotate all the patches unused for training(from 20 WSI), generating predictions on approximately 2\% of patches.
+    \item \textbf{Expert Verification}: The expert in collaboration with us reviews the model predictions and classifies into true positives(verified bacteria) and false positives(hard negatives). The true positives are added to the training set as positive samples, whereas the false positives are also added to the training set but as hard negatives.
+    \item \textbf{Dataset Enrichment}: A new enriched dataset is created by combining the original annotations, newly verified true positives and hard negatives. To maintain dataset quality, provisional negatives from initial iteration are removed.
     
+A new YOLOv8 model is trained using this data and the cycle continues until the model achieves clinically acceptable precision and recall.
 \end{enumerate}
 \subsection{The Models}
 
-The system utilizes two distinct object detection architectures for H.pylori detection. YoloV8 for rapid active learning iterations, and Faster R-CNN for the final model trained on the enriched dataset. 
+We utilized \textbf{YOLOv8s} \cite{jocher2023yolo} for the active learning cycles due to its rapid inference speed, enabling efficient processing of thousands of patches. For the final deployment model, we switched to \textbf{Faster R-CNN}. As a two-stage detector, Faster R-CNN generally offers superior precision for small objects, which is critical.
 
 \subsubsection{YOLOv8 for Active Learning Cycles}
 
-The YOLOv8 architecture, specifically the small variant is chosen for the active learning cycles due to its rapid inference capability in processing large number of patcher per iteration within a reasonable time frame. YOLOv8 is a single stage detector which directly predicts bounding boxes and class probabiilies in a single forward pass achieving real-time performance while maintaining competitive accuracy.
+The YOLOv8 architecture, specifically the small variant is chosen for the active learning cycles due to its rapid inference capability in processing large number of patches per iteration within a reasonable time frame. YOLOv8 is a single stage detector which directly predicts bounding boxes and class probabilities in a single forward pass achieving real-time performance while maintaining competitive accuracy.
 
-We initialized YOLOv8s with weights pre-trained on the COCO dataset, leveraging transfer learning from natural imagesEach iteration trained for 50-100 epochs( batch size 16, AdamW, LR 0.001 - 0.0001) on NVIDIA RTX 3090. Aggressive augmentations were applied, including rotation (±180°) and flips for orientation invariance; 
+We initialized YOLOv8s with weights pre-trained on the COCO dataset, leveraging transfer learning from natural images. Each iteration trained for 150 epochs( batch size 16, AdamW, LR 0.001 - 0.0001) on NVIDIA RTX 3090. Aggressive augmentations were applied, including rotation (±180°) and flips for orientation invariance; 
 HSV jitter (H±0.015, S±0.7, V±0.4) for staining variations; scaling (0.5-1.5×) for depth variations. Inference used confidence threshold 0.15 (maximizing recall) with NMS IoU 0.45
 \subsubsection{Faster R-CNN for Final Model}
 
-For final deployment, we trained a Faster R-CNN model using data from final iteration of active learning. Being a two-stage detector, Faster R-CNN prioritizes precision over inference speed. Faster R-CNN uses a Region Proposal Network(RPN) to generate candidate regions, and is followed by a classification head which refines proposals and discriminates bacteria from similar artifacts.
+For final deployment, we trained a Faster R-CNN model using data from final iteration of active learning. Being a two-stage detector, The Region Proposal Network (RPN) first generates candidate regions based on learned features, then a classification head refines each proposal with dedicated feature analysis. This separation enables the model to distinguish bacteria from morphologically similar artifacts by evaluating features beyond simple shape matching. 
 
-The architecture uses a ResNet-50 backbone with FPN(Feature Pyramid Network), pre-trained on ImageNet, enabling mult-scale feature extraction. Anchor sizes [8, 16, 32] pixels were tuned to match 
-the 2–5 µm bacteria at 40× magnification. The same augmentations and hardware were used as in YOLOv8 training, but with a focus on precision (confidence threshold 0.3) to ensure clinical viability.
-
-\section{Experimental Evolution}
+The architecture uses a ResNet-50 backbone with FPN(Feature Pyramid Network), pre-trained on ImageNet, enabling multi-scale feature extraction. Anchor sizes[4, 8, 16, 32, 64] pixels were empirically tuned to match bacterial dimensions at 40× magnification. The same augmentations were used as in YOLOv8 to maintain stain and orientation changes.
 
 
+\section{Evaluation challenge in incomplete annotations}
 
-Our system evolved through three distinct iterations, each addressing specific failure modes discovered through deployment. This section presents a chronological narrative of the development process, emphasizing the data-centric engineering approach that ultimately proved successful.
+\subsection{The incompleteness problem}
 
-\subsection{Iteration 0: The Initial Deployment}
+In WSI-scale histopathology, traditional object detection metrics assume complete ground truth: all instances of the target class are annotated. This assumption fails catastrophically for diagnostic annotations. A pathologist confirming \textit{H. pylori} infection may label 50 bacteria to establish diagnosis, then proceed to the next slide, leaving 500+ bacteria unlabeled. This creates two types of unmatched predictions:
 
-\subsubsection{Starting Point}
-
-We began with 1,153 manually annotated positive patches from the original dataset. These annotations, while expert-verified, were inherently incomplete—exhaustive labeling of gigapixel images is impractical. We trained a baseline YOLOv8 model using standard hyperparameters and deployed it on 20 test slides (approximately 120,000 patches).
-
-\subsubsection{The "Ink Incident"}
-
-The model generated over 3,500 candidate detections. Visual inspection revealed a catastrophic failure mode: the system was not only detecting bacteria but rather thinking pen ink marks made during slide preparation were also Bacteria.
-
-
-\textbf{Root Cause Analysis}: Histopathology slides are often annotated with permanent markers for region identification. To the untrained model, the dark, irregular shapes of ink deposits exhibited visual similarity to spiral-shaped \textit{H. pylori} bacteria. The model had learned spurious correlations rather than true biological features.
-
-\subsubsection{Expert Verification Results}
-
-Detailed review of the 3,500 candidates revealed:
 \begin{itemize}
-    \item \textbf{997 True Positives}: Correctly identified bacteria
-    \item \textbf{2,372 False Positives}: Primarily tissue regions, ink artifacts, with additional contributions from dust, air bubbles, and staining irregularities
+    \item \textbf{True Errors}: Ink artifacts, tissue, dust
+    \item \textbf{Unlabeled Positives}: Genuine missed bacteria
 \end{itemize}
 
-This corresponded to a precision of just 28.3\%, not ideal for clinical deployment.
+Standard metrics (mAP, precision) cannot distinguish these cases, penalizing the model for finding bacteria the pathologist missed.
 
-Rather than discarding the false positives, we recognized their value as \textbf{hard negative examples}. These 2,372 artifacts represented precisely the cases where the model was most confused. We added them to the training set with explicit "negative" labels, teaching the model: \textit{this specific morphology is not bacteria}.
+\subsection{Impact precision: A clinical metric}
 
-\subsection{Iteration 1: Path to a Conservative Model}
+We propose Impact Precision ($P_{impact}$) as a clinically meaningful alternative designed for incomplete annotations:
 
-\subsubsection{Retraining Strategy}
+\begin{equation}
+P_{impact} = \frac{\text{Expert-confirmed bacteria}}{\text{Total AI predictions}}
+\end{equation}
 
-We retrained while focusing on precision using:
+\textbf{Clinical interpretation:} $P_{impact} = 80\%$ means that when the AI system flags a region, there is an 80\% probability a pathologist will confirm the presence of \textit{H. pylori}. This is the actionable metric for determining whether AI assistance reduces or increases pathologist workload.
+
+\textbf{Limitations:} $P_{impact}$ does not directly quantify recall (sensitivity), as we cannot determine what fraction of all bacteria in the WSI were detected. However, for deployment decisions, precision (avoiding false alarms) is often more critical than absolute sensitivity, provided the system maintains comprehensive coverage across slides.
+
+By prioritizing $P_{impact}$ over mAP throughout active learning, we discovered 1,456 previously unmarked bacteria across 20 WSIs while systematically improving from 29.6\% to 79.9\% Impact Precision.
+
+\subsection{The metric paradox}
+
+Our results expose a critical flaw in traditional metrics for incomplete annotation scenarios. Table~\ref{tab:metric_paradox} presents mAP, standard YOLO precision (computed against incomplete annotations), and Impact Precision (computed via expert verification) across all active learning iterations.
+
+\begin{table}[h]
+\centering
+\caption{Metric Divergence Under Incomplete Annotations}
+\label{tab:metric_paradox}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Iteration} & \textbf{mAP} & \textbf{YOLO Prec} & \textbf{$P_{impact}$} & \textbf{$P_{impact}$@0.25} \\
+\midrule
+AL 0 (Baseline)   & 0.41 & 0.70 & 29.6\% & 38\% \\
+AL 1 (Balanced)   & 0.48 & 0.73 & 59.4\% & 90\% \\
+AL 2 (Unbalanced) & 0.35 & 0.42 & 14.5\% & 15\% \\
+\textbf{Final (AL 3)} & \textbf{0.33} & \textbf{0.40} & \textbf{66.8\%} & \textbf{75\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Traditional metrics suggested marginal improvement: mAP increased by only 7 points (0.41 $\rightarrow$ 0.48) from AL 0 to AL 1, suggesting modest gains. However, expert verification revealed that clinical utility more than doubled. The model learned to discriminate bacteria from artifacts, but this improvement is invisible to mAP because newly-discovered bacteria are treated as false positives.
+
+More strikingly, naively selecting the model with highest mAP (AL 1, mAP 0.48) would yield excellent performance, while selecting the model with lowest mAP (Final, mAP 0.33) would also yield excellent performance (66.8\% Impact Precision). mAP and standard precision are thus unreliable indicators of clinical utility under incomplete annotations.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{/Users/user/py/Hpylori/Picture1.png}
+\caption{traditional metrics suggest inconsistent, non-monotonic progress, while Impact Precision correctly identifies Final AL 3 as superior model despite lower mAP score.}
+\label{fig:metric_comparison}
+\end{figure}
+
+\section{Dataset Evolution Through Active Learning}
+
+We evolved the detection system through three active learning cycles, each revealing distinct insights that shaped our data engineering strategy. This section presents the evolution as a reproducible workflow, emphasizing decision points relevant to researchers facing similar incomplete annotation challenges. Table~\ref{tab:dataset_growth} summarizes the progression.
+
+\begin{table}[h]
+\centering
+\caption{Dataset Growth and Performance Across Active Learning Iterations}
+\label{tab:dataset_growth}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Iteration} & \textbf{Positives} & \textbf{Hard Neg} & \textbf{Total} & \textbf{$P_{impact}$} & \textbf{Key Insight} \\
+\midrule
+AL 0 & 1,153 & 0 & 1,153 & 29.6\% & Ink artifacts \\
+AL 1 & 2,150 & 2,372 & 4,522 & 59.4\% & Conservative\\
+AL 2 & 2,412 & 3,708 & 6,120 & 14.5\% & Ratio failure \\
+Final & 2,609 & 3,708 & 6,317 & 66.8\% & Optimal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Iteration 0: Baseline and Artifact Discovery}
+
+\subsubsection{Initial deployment}
+
+We began with 1,153 expert-annotated positive patches from 20 WSIs. Critically, no verified negative examples existed—the dataset contained only positive samples and randomly sampled tissue regions serving as provisional negatives. This asymmetry would prove consequential.
+
+We trained a baseline YOLOv8 model and deployed it on unannotated patches from the same 20 slides (held-out during training). Processing approximately 120,000 patches generated 3,369 candidate detections
+\subsubsection{The Ink artifact discovery}
+
+Expert verification revealed an unexpected breakdown: only 997 of 3,369 detections (29.6\%) were genuine bacteria. The remaining 2,372 were artifacts, with a striking pattern where many were ink marks made during slide preparation.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\columnwidth]{/Users/user/Downloads/Screenshot 2026-01-30 at 15.16.59}
+\hfill
+\includegraphics[width=0.45\columnwidth]{/Users/user/Downloads/Screenshot 2026-01-30 at 15.16.48}
+\caption{Ink artifacts falsely detected as bacteria. Both are dark, curved, sub-10 $\mu$m structures hence the model learned shape similarity without biological context.}
+\label{fig:ink_artifacts}
+\end{figure}
+
+\textbf{Why this happened:} Without negative examples, the model's decision boundary was defined solely by positive instances. Any dark, curved structure resembling spiral bacteria triggered detection. The model learned "what bacteria look like" but not "what bacteria are NOT''
+
+\subsubsection{The hard negative strategy}
+
+Rather than discard these 2,372 failures, we recognized their diagnostic value. These weren't random errors—they were \textit{systematically difficult cases} where visual similarity to bacteria was highest. These examples provide maximal information gain for learning discriminative boundaries~\cite{shrivastava2016hard}.
+
+This decision doubled our dataset (1,153 $\rightarrow$ 4,522 samples) and, more importantly, gave the model a discriminative boundary to learn.
+
+\subsection{Iteration 1: Conservative Behavior}
+
+\subsubsection{Training with hard negatives}
+
+We retrained YOLOv8 with a 1:1 positive-to-negative ratio: 2,150 positives (1,153 original + 997 newly discovered) and 2,372 hard negatives. The hypothesis was that the model would learn to discriminate bacteria from ink artifacts while maintaining detection sensitivity for genuine bacteria.
+
+\subsubsection{What actually happened}
+
+Deployment on new slides produced 441 candidates—an 87\% reduction from Iteration 0. Verification revealed a dramatic shift:
+
 \begin{itemize}
-    \item 1,153 original positive annotations
-    \item 997 newly verified positives from Iteration 0
-    \item 2,372 hard negatives (tissue and ink artifacts)
+    \item Ink artifacts: 1,847 $\rightarrow$ Low 
+    \item Verified bacteria: 262 of 441 (59.4\% precision)
 \end{itemize}
 
-\subsubsection{Results and New Problem}
+The model exhibited conservative behavior, learning to avoid artifacts so effectively that it also rejected many genuine bacteria. Detection volume decreased substantially, suggesting the model prioritized precision over recall.
 
-The retrained model successfully learned to ignore ink artifacts. Deploying on a new test batch produced dramatically different behavior:
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\columnwidth]{/Users/user/Downloads/Screenshot 2026-01-30 at 14.31.35}
+\caption{Faded bacteria correctly detected in Iteration 1. Despite conservatism, the model learned genuine biological features beyond simple intensity thresholds.}
+\label{fig:faded}
+\end{figure}
+
+\textbf{The silver lining:} Confidence scores became meaningful. All detections above 0.5 confidence were correct, and 90\% of detections above 0.25 confidence were verified bacteria. The model had become reliable, even if it under-detected overall.
+
+\subsection{Iteration 2: The recall recovery experiment}
+
+To recover recall, we adjusted the training ratio to 4:1 (2,412 positives, 603 randomly sampled negatives). If 1:1 made the model too cautious, a positive-heavy ratio should shift the model toward more detections.
+
+\subsubsection{The rebound effect}
+
+This experiment was unsuccessful. Detections increased from 441 to 1,354 (3$\times$ growth), but expert verification revealed only 197 were genuine bacteria (14.5\% Impact Precision). The model reverted to aggressive detection, generating 1,157 new false positives. Importantly, these were \textit{different} artifacts than Iteration 0: the model retained its learning about ink marks but failed to generalize discrimination to other artifact types (tissue folds, cellular debris, staining irregularities).
+
+\textbf{Lesson learned:} Hard negatives must be present in sufficient quantity relative to positives. Insufficient negative representation (4:1 ratio) allows the model to memorize specific artifact rejection (ink) without learning general discriminative principles. The 1:1 ratio in Iteration 1 was closer to optimal, though it sacrificed recall.
+
+
+\textbf{Dataset growth value:} Despite poor performance, Iteration 2 provided valuable data. The 1,157 new false positives represented edge cases for training set. Each active learning cycle expands not only the count of verified bacteria, but the diversity of hard negatives, progressively teaching the model more subtle discrimination boundaries.
+
+By Iteration 2's conclusion, the dataset grew from 1,153 samples to 6,317 samples (2,609 positives, 3,708 negatives)—a 448\% increase. This comprehensive coverage of both bacteria morphologies and common artifacts enabled training of the final robust model.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{/Users/user/py/Hpylori/Picture2.png}
+\caption{Dataset evolution across active learning iterations. Each cycle expanded both positive discoveries (blue) and hard negative examples (red), creating a progressively more comprehensive training set.}
+\label{fig:dataset_growth}
+\end{figure}
+
+\section{Research impact}
+
+\subsection{Confidence threshold selection}
+To determine clinically viable confidence thresholds for deployment, we analyzed the relationship between confidence scores and verification precision across all active learning iterations. This analysis revealed distinct reliability zones that inform our deployment strategy.
+
+\subsubsection{Threshold analysis of Faster-RCNN}
+While YOLOv8 excelled at rapid iteration for detection and  dataset enrichment, the model struggled with hard negatives—tissue artifacts visually similar to bacteria but biologically distinct. These artifacts (ink marks, tissue folds, cellular debris) require discriminative precision that benefits from two-stage refinement of Faster R-CNN.
+After training Faster R-CNN on the final enriched dataset (2,358 positives, 2,779 negatives), we evaluated its readiness by testing how confidence thresholds affect detection quality. We grabbed thresholds from 0.10 to 0.95, measuring impact Precision and recall at each point.
+
+\textbf{The confidence threshold problem:} At very low thresholds (0.10-0.30), the model detects everything—finding 377 of 398 bacteria and generates 1,172 total predictions. Only 377 are real bacteria; the remaining 795 are false alarms. This floods pathologists with artifacts, defeating the automation purpose.
+
+\textbf{The optimal zone emerges:} As we increase the threshold, something interesting happens around 0.60-0.80. At threshold 0.75, predictions drop to 362 but we still catch 287 bacteria. The model filtered out 885 false alarms. This is the operating range where Faster R-CNN becomes clinically practical.
+
+\textbf{Why 0.75 over lower thresholds:} At threshold 0.60, the system flags 559 regions per slide, but only 67\% are actually bacteria—meaning 1 in 3 flagged regions is a false alarm. At threshold 0.75, we flag only 362 regions, and 79\% are real bacteria—now only 1 in 5 is false. This cuts the pathologist's workload while improving accuracy. The trade-off: less work for the pathologist, fewer false alarms to dismiss, and still finding most infections.
+
+\textbf{Comparison with YOLOv8:} The final YOLOv8 model achieved impressive 79\% recall, but with a critical limitation: low detection count. YOLOv8's conservative behaviour meant it flagged fewer regions overall, missing bacteria that Faster R-CNN detects. Faster R-CNN at threshold 0.75 matches YOLOv8's precision (79\% vs 75\%) while generating more thorough coverage across slides.  We are detecting nearly every bacteria, shifting the clinical workflow from "find the bacteria" to "verify flagged regions."
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{/Users/user/py/Hpylori/Picturercnn.png}
+\caption{Faster RCNN Impact Precision, recall and F1 score vs confidence threshold}
+\label{fig:rcnn_threshold}
+\end{figure}
+
+\section{Limitations and future work}
+
 \begin{itemize}
-    \item \textbf{Total Candidates}: Approximately 441 (vs. 3,000+ in Iteration 0)
-    \item \textbf{Precision}: Substantially improved
-    \item \textbf{Recall}: Substantially decreased
+
+\item Incomplete ground truth: Despite active learning improvements, our annotations remain incomplete. Some false negatives may be genuine missed detections.
+
+\item Multi stain focus: Our system is trained exclusively on H\&E-stained slides. Performance on other staining protocols (e.g., Giemsa, Warthin-Starry) is unknown. Extending the system to handle multiple staining protocols would increase clinical utility.
+
+\item Integration with laboratory systems: Full clinical deployment requires interfacing with Laboratory systems for automated report generation and result tracking.
+
+\item Prospective clinical test: The ultimate validation requires a prospective trial comparing diagnostic accuracy and efficiency between traditional examination and AI-assisted workflows.
+
 \end{itemize}
-
-However, the drastic reduction in candidate count raised concerns. The model had become overly conservative, potentially missing true bacteria to avoid false positives.
-
-\subsubsection{The Silver lining}
-
-Manual inspection by the expert revealed that the model had improved the detections drastically, 70+\% of detections above 15\%(0.15) confidence were correct and all the detections above 30\%(0.3) confidence were accurate, even managing to figure out the faded bacteria.
-
-
-\subsection{Iteration 2: Achieving Robustness}
-
-\subsubsection{Data Recovery and Enhancement}
-
-We implemented a new approach to improve the recall to not miss any Bacteria in the slide.
-
-The complete training dataset now comprised:
-\begin{itemize}
-    \item 1,153 original annotations
-    \item 997 verified positives (Iteration 0)
-    \item 262 verified positives (Iteration 1)
-    \item 2,551 hard negatives
-\end{itemize}
-
-Total: 2,412 positive samples and 2,551 negative samples.
-
-\subsubsection{Training Configuration}
-
-We trained for 150 epochs with early stopping.But since the model was very conservative with detections we changed the positive to negative patch ratio to 4:1 so that model learns to predict more often. To obtain the desired ratio we decided to sample randomly from the pool of negatives.
-
-\subsubsection{The late realization}
-
-The model theoretically achieved higher recall and more detections, but most of the detections turned out to be false positives:
-\begin{itemize}
-    \item \textbf{Precision}: 15.0\%
-    \item \textbf{True positives}: 197(vs. 1354 detections)
-\end{itemize}
-
-Most importantly, it still works because even this iteration teaches the model what a bacteria should not look like, in the end we increased our dataset with every iteration of active learning, from 1153 positive patches and no sure negatives patches to 2609 positive patches and 3708 definite negative patches.
-
-
-\subsection{Iteration 3: Final Model}
-After all the previous iterations of active learning we used the complete dataset to train the final model with similar Key hyperparameters as used during active learning:
-\begin{itemize}
-    \item Batch size: 16
-    \item Image size: 512 × 512
-    \item Learning rate: 0.001 (initial), 0.01 (minimum) with cosine annealing
-    \item Augmentation: Heavy geometric transforms (rotation ±180°, horizontal/vertical flips, HSV variation)
-\end{itemize}
-
-Further after Training, we tested the model on a completely new slide which was not part of any training or active learning to generate 407 new precise detections and got the verifications from the expert.
-
-\section{Results Analysis}
-
-
-
-\section{Limitations and Future Work}
-
-
 
 \section{Conclusion}
 
+The biggest learning from this project, was not from model training and development, but it was about how data influenced the end results. Having clean, verified labels improved the model to a greater extend than rather developing complex models. Every iteration of active learning gave us more insights into the data, especially the false positive annotations - Every true positive patch sharpened the model's definition of bacteria, while false positive patches, once verified, became the hard negatives that defined what bacteria is not. For pathologists, instead of scanning an entire WSI image, they can go through a list of high confidence patches ranked by the model. The active learning pipeline can be further iterated, which will improve the precision and recall of the model, thereby providing better data and high confidence detections for the pathologists. The ground truth nor the model are never considered finished, but this is not considered a flaw in the process, rather it is what defines the process
+
+%% Bibliography
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+%% Appendix
+\appendix
+
+%% Acknowledgments are commented out for anonymous review
+\section{Acknowledgments}
+We sincerely thank LABOKLIN for providing the veterinary gastric biopsy dataset and expert pathological annotations that made this research possible and special thanks to Philipp Ockermann for being a huge help during complete active learning process and making it happen. We are grateful to Prof. Dr. Magda Gregorová for her guidance and supervision throughout this project. We also acknowledge the Technical University of Applied Sciences Würzburg-Schweinfurt (THWS) for providing computational resources and research infrastructure.
+
+\section{Additional Data and Visualizations}
+
+\subsection{Detailed Iteration Metrics}
+
+Table~\ref{tab:detailed_metrics} presents comprehensive metrics across all active learning iterations, including confidence score distributions and artifact breakdown by category.
+
+\begin{table}[hb]
+\centering
+\caption{Detailed Metrics Across Iterations}
+\label{tab:detailed_metrics}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{Iter 0} & \textbf{Iter 1} & \textbf{Iter 2} & \textbf{Iter 3}\\
+\midrule
+Total Detections & 3,369 & 441 & 1,354 & 437\\
+Verified TP & 997 & 262 & 197 & 292\\
+Verified FP & 2,372 & 179 & 1,157 & 145\\
+$P_{impact}$ (\%) & 29.6 & 59.4 & 14.5 & 66.8\\
+\midrule
+Conf. $>$ 0.25 (\%) & 38 & 90 & 15 & 0.75\\
+Conf. $>$ 0.50 (\%) & 42 & 100 & 25 & 100\\
+\midrule
+Ink Artifacts & High & low & low & low\\
+Tissue Debris & High & low & high & low \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Threshold analysis across AL}
+
+Based on the analysis, we deploy the final YOLOv8 model at 0.25 confidence threshold. This strategy achieves 79.9\% overall Impact Precision while maintaining comprehensive coverage/recall.Figure~\ref{fig:yolo_threshold}A. Shows how Impact Precision and recall vary with confidence threshold across iterations.Figure~\ref{fig:yolo_threshold}B. Presents comprehensive impact precision metrics across all active learning iterations with respect to confidence score distributions.
+
+\begin{figure}[hb]
+\centering
+\includegraphics[width=\columnwidth]{/Users/user/py/Hpylori/Picture3.png}
+\hfill
+\includegraphics[width=\columnwidth]{/Users/user/py/Hpylori/Picture4.png}
+\caption{A.YOLOv8 Impact Precision and recall vs confidence threshold of the final yolo model. B.YOLOv8 Impact Precision vs confidence threshold of the yolo models across iterations of active learning. The Iteration 3 and iteration 1 show promising precision but low recall, and the Iteration 0 and iteration 3 are the opposite}
+\label{fig:yolo_threshold}
+\end{figure}
 
 \end{document}
