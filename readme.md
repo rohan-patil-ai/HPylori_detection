@@ -255,9 +255,9 @@ For questions, collaboration inquiries, or access to trained model weights:
 
 | Name | Role | Email|
 |---|---|---|
-| Rohan Sanjay Patil | Author, THWS MAI | rohansanjay.patil@thws.de |
-| Vidya Padmanabha | Author, THWS MAI |vidya.padmanabha@thws.de |
-| Harsha Sathish | Author, THWS MAI | harsha.sathish@thws.de |
+| Rohan Sanjay Patil | Author, THWS MAI | rohansanjay.patil@study.thws.de |
+| Vidya Padmanabha | Author, THWS MAI |vidya.padmanabha@study.thws.de |
+| Harsha Sathish | Author, THWS MAI | harsha.sathish@study.thws.de |
 
 ---
 
