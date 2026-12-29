@@ -1,8 +1,11 @@
-# MAI Project Module
----------------------------------------------------------------------------------------
 # From Gigapixels to Bacteria: *H. pylori* Detection via Active Learning
 
 > **An active learning system for automated *Helicobacter pylori* detection in veterinary whole slide images**
+
+[![License: CC BY-SA 4.0](https://img.shields.io/badge/license-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/rohan-patil-ai/HPylori_detection/blob/main/LICENSE)
+[![Paper: ICDD 2026](https://img.shields.io/badge/paper-ICDD%202026-blue.svg)](https://github.com/rohan-patil-ai/HPylori_detection/blob/main/paper/HPylori_ICDD2026.pdf)
+[![Portfolio](https://img.shields.io/badge/portfolio-rohan--patil--ai.github.io-blueviolet)](https://rohan-patil-ai.github.io/)
+
 ---
 
 ## 📄 Abstract
@@ -264,5 +267,5 @@ For questions, collaboration inquiries, or access to trained model weights:
 *Developed as part of the MAI Project Module at THWS — February 2026*
 
 ## License
-Licensed according to [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+Released under [CC BY-SA 4.0](LICENSE) — see [LICENSE](LICENSE) for the full text.
 
